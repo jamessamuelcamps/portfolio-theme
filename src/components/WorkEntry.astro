@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const { title, description, summary, highlights, outcome } = project.data;
+const { title, description, highlights, outcome } = project.data;
 const href = `/work/${project.id}`;
 
 // Titles are authored as "Feature • Client"; the client is already the
@@ -22,9 +22,7 @@ const displayTitle = title.split('•')[0].trim();
     <div class="work-entry-content">
       <p class="work-entry-kicker-label">Case study</p>
       <h3 class="work-entry-title"><a href={href} class="marker-link"><span class="vt-title" style={`view-transition-name: title-${project.id}`}>{displayTitle}</span><span class="work-entry-arrow" aria-hidden="true"> →</span></a></h3>
-      <p class="work-entry-summary"><span class="work-entry-hl">{summary ?? description}</span></p>
-      {/* One-line version for compact layouts (the Work carousel swaps it
-          in for the summary); hidden otherwise. */}
+      {/* The one-line description, not the longer summary, in every layout. */}
       <p class="work-entry-description"><span class="work-entry-hl">{description}</span></p>
 
       {highlights.length > 0 ? (
@@ -39,7 +37,7 @@ const displayTitle = title.split('•')[0].trim();
 </article>
 
 <style>
-  /* Single column: title → summary → results, read straight down from the
+  /* Single column: title → description → results, read straight down from the
      role node on the Work timeline. Text only; the case study has the visuals. */
   .work-entry-content {
     display: flex;
@@ -106,16 +104,11 @@ const displayTitle = title.split('•')[0].trim();
     margin-bottom: 0;
   }
 
-  .work-entry-summary,
   .work-entry-description {
     font-size: var(--font-size-base);
     line-height: var(--line-height-normal);
     color: var(--color-text);
     margin-bottom: 0;
-  }
-
-  .work-entry-description {
-    display: none;
   }
 
   /* Compact stats: StatGrid/StatTile are sized for case-study sections, so

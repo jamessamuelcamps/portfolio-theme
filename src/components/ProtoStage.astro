@@ -77,12 +77,16 @@ const config = JSON.stringify({ width, timeline, duration, chapters, rest, loopF
     overflow: hidden;
   }
 
+  /* Always its own layer: otherwise iOS Safari layers it only while
+     something inside animates, snapping it to whole pixels, and the
+     whole demo jumps by a pixel each time an animation starts or stops. */
   .cs-proto-canvas {
     position: absolute;
     top: 0;
     left: 0;
     transform: scale(var(--s, 1));
     transform-origin: 0 0;
+    will-change: transform;
   }
 
   /* Press ring: a soft disc that lands on the target, dips and lifts off. */
@@ -132,11 +136,17 @@ const config = JSON.stringify({ width, timeline, duration, chapters, rest, loopF
     margin-top: calc(var(--crop-gap) + var(--crop-len) + var(--space-2));
   }
 
-  .case-study .cs-proto-foot .cs-figure-caption {
+  /* The foot already clears the crop marks, so the caption drops the
+     standard caption's top margin and lines up with the controls.
+     .case-study is the page's wrapper, outside this component, so it
+     has to be :global to match. */
+  :global(.case-study) .cs-proto-foot .cs-figure-caption {
     margin-top: 0;
   }
 
+  /* Right-aligned, also when a long caption wraps them onto their own line. */
   .cs-proto-controls {
+    margin-left: auto;
     display: flex;
     align-items: flex-start;
     gap: var(--space-4);
@@ -259,11 +269,21 @@ const config = JSON.stringify({ width, timeline, duration, chapters, rest, loopF
     // design-size bitmap of anything animating, so it blurs while it
     // moves: zoom instead, which lays out and draws at the real size.
     const canZoom = CSS.supports('zoom', '2');
+    let scaled = 0;
     const scale = () => {
       const s = stage.clientWidth / cfg.width;
+      // Nothing to do while hidden (inside a hidden or collapsed parent).
+      if (!s || s === scaled) return;
+      scaled = s;
       const zoom = canZoom && s > 1;
       canvas.style.zoom = zoom ? String(s) : '';
       canvas.style.setProperty('--s', zoom ? '1' : String(s));
+      // Chromium places SVG text for the scale it's first laid out at, and
+      // doesn't move it when the scale changes (e.g. one laid out
+      // while hidden, then scaled): lay it out again at the new scale.
+      canvas.style.display = 'none';
+      void canvas.offsetWidth;
+      canvas.style.display = '';
     };
     new ResizeObserver(scale).observe(stage);
     scale();
@@ -373,6 +393,12 @@ const config = JSON.stringify({ width, timeline, duration, chapters, rest, loopF
     toggle.addEventListener('click', () => {
       held = !held;
       sync();
+    });
+
+    // A page can send the demo back to its start by dispatching
+    // 'proto:restart' on it, so it plays from the top rather than mid-loop.
+    root.addEventListener('proto:restart', () => {
+      seek(held ? (cfg.chapters[0]?.key ?? cfg.rest) : 0);
     });
 
     chapterEls.forEach((el, i) => {

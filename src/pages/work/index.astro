@@ -325,7 +325,7 @@ if (import.meta.env.DEV) {
     gap: var(--space-3);
   }
 
-  /* Compact cards: the one-line description in place of the summary. */
+  /* Compact cards: tighter padding and smaller description type. */
   .is-carousel .slide-tiles :global(.cs-card) {
     padding: var(--space-4) var(--space-6);
   }
@@ -338,12 +338,7 @@ if (import.meta.env.DEV) {
     font-size: var(--font-size-xl);
   }
 
-  .is-carousel .slide-tiles :global(.work-entry-summary) {
-    display: none;
-  }
-
   .is-carousel .slide-tiles :global(.work-entry-description) {
-    display: block;
     font-size: var(--font-size-sm);
   }
 
