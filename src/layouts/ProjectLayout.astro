@@ -5,13 +5,17 @@ import { slug } from '../utils/slug';
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { site } from '../config';
+import { heroDemos } from '../components/protos/heroes';
 
 interface Props {
   project: CollectionEntry<'projects'>;
 }
 
 const { project } = Astro.props;
-const { title, description, client, heroImage, heroImageAlt, heroLayout, draft } = project.data;
+const { title, description, client, heroImage, heroImageAlt, heroLayout, heroDemo, draft } = project.data;
+
+const HeroDemo = heroDemo ? heroDemos[heroDemo] : undefined;
+if (heroDemo && !HeroDemo) throw new Error(`Unknown heroDemo "${heroDemo}" in ${project.id}`);
 
 // Titles are authored as "Feature • Client"; the header shows the client in
 // the eyebrow and the feature on its own.
@@ -39,7 +43,11 @@ const index = [...(project.body ?? '').matchAll(/<Section\b([^>]*)>/g)]
       </header>
     </div>
 
-    {heroImage && (
+    {HeroDemo ? (
+      <div class:list={['case-study-hero', `case-study-hero--${heroLayout}`]}>
+        <HeroDemo />
+      </div>
+    ) : heroImage && (
       <figure class:list={['case-study-hero', `case-study-hero--${heroLayout}`]}>
         <Image
           src={heroImage}

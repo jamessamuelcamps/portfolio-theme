@@ -174,16 +174,17 @@ To start a new one:
    | Field | What it does |
    |---|---|
    | `title` | Shown as the page title. Convention here is `"Feature • Client"`. |
-   | `description` | A one-line summary, shown under the title and used for link previews. |
+   | `description` | A one-line summary, shown under the title, on the study's card on `/work`, and in link previews. |
    | `publishDate` | Controls sort order alongside `order` below. |
    | `client` | The company it was for. Must match a `company` in `experience` in `src/config.ts`, or the study won't appear on `/work`. |
    | `role`, `timeline` | Small credit line details (optional). |
    | `heroImage` | Path to a hero image in your project's folder, e.g. `"./my-first-project/hero.jpg"`. Optional. |
    | `heroImageAlt` | Alt text for that image (accessibility + SEO). |
+   | `heroDemo` | An animated demo in place of the hero image: a key registered in `src/components/protos/heroes.ts`. Optional. |
    | `heroLayout` | `"inset"` (narrower) or `"wide"` (fills the section). |
    | `tags` | A list shown as small badges, e.g. `["Mobile", "Fintech"]`. |
    | `startDate` | When the project started. Orders studies within a role, newest first. Optional. |
-   | `summary` | A sentence or two for the study's card on `/work`. Falls back to `description`. |
+   | `summary` | A longer sentence or two about the study. Optional; not shown on the `/work` card. |
    | `highlights` | Up to three headline numbers for the card, each a `value` and a `label` (see `component-showcase.mdx`). They count up as the card scrolls into view. |
    | `outcome` | A one-line result shown instead of `highlights`, for studies without hard numbers. |
    | `order` | Tie-breaker for studies without a `startDate`; lower shows first. |

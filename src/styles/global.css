@@ -1867,3 +1867,8 @@ html[data-theme="dark"] .case-study .cs-journey-stage-icon img {
   height: 1px; /* the rule itself is ::after — see "Rules that draw in" */
   margin-block: var(--section-gap);
 }
+
+/* A demo standing in for the hero image: the hero sets the spacing. */
+.case-study-hero > .cs-figure {
+  margin-block: 0;
+}

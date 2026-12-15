@@ -395,7 +395,8 @@ const initials = site.name
     color: var(--color-text-muted);
   }
 
-  /* Nav links carry the global .statement treatment (em-dash + tracking).
+  /* Nav links carry the global .statement treatment (weight + tracking; the
+     em-dash is dropped below).
      The .marker-link sweep owns the hover — colour flips to the page bg as the
      highlight wipes across. Only size is overridden here (a full-screen menu
      wants big targets); never colour — a scoped colour rule out-specifies
@@ -409,6 +410,18 @@ const initials = site.name
 
   .menu-nav a {
     font-size: var(--font-size-2xl);
+  }
+
+  /* Flush, without the em-dash leader, so the links line up with the name,
+     social links and theme switch (the dash hung off the screen edge). */
+  /* Kept at (0,2,0) so the homepage's highlight bleed (padding-inline with a
+     matching negative margin, global.css) still wins over it. */
+  :global(.menu-nav .statement) {
+    padding-left: 0;
+  }
+
+  .menu-nav a.statement::before {
+    content: none;
   }
 
   /* SocialLinks renders its own element, so reach it through :global */

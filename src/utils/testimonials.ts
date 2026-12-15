@@ -4,6 +4,9 @@
  *
  *   1. "Quote text." — Name, Role, Company
  *
+ * The file keeps the full attribution as a record; the site credits first
+ * name and role only ("— Ben, Senior Product Manager").
+ *
  * Bullets and prose (sources, Notes, Removed) are ignored. A numbered line
  * that doesn't fit the shape fails the build rather than silently dropping
  * a quote.
@@ -60,11 +63,13 @@ function parse(source: string): Testimonial[] {
       throw new Error(`testimonials.md: couldn't parse "${line.slice(0, 60)}…"`);
     }
     const [, quote, cite] = entry;
+    const [name, role] = cite.split(',').map((part) => part.trim());
+    const credit = [name.split(/\s+/)[0], role].filter(Boolean).join(', ');
     out.push({
       quote: smarten(quote.trim()),
-      cite: `— ${smarten(cite.trim())}`,
+      cite: `— ${smarten(credit)}`,
       theme,
-      author: cite.split(',')[0].trim(),
+      author: name,
       length: lengthOf(quote),
     });
   }

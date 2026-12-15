@@ -17,11 +17,14 @@ const projects = defineCollection({
     heroImage: image().optional(),
     heroImageAlt: z.string().optional(),
     heroLayout: z.enum(['inset', 'wide']).default('inset'),
+    // An animated demo in place of the hero image: a key of
+    // components/protos/heroes.ts.
+    heroDemo: z.string().optional(),
     tags: z.array(z.string()).default([]),
     order: z.number().default(999),
     draft: z.boolean().default(false),
     // Work-page timeline summary. startDate orders studies within an
-    // employer (newest first); summary falls back to description; outcome
+    // employer (newest first); the card shows description, not summary; outcome
     // stands in for highlights when a study has no hard numbers.
     startDate: z.coerce.date().optional(),
     summary: z.string().optional(),

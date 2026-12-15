@@ -2,9 +2,9 @@
 /**
  * The homepage's dot field: a fixed grid of ink dots behind everything,
  * always on. Hovering (or focusing) a main nav item gathers every dot on
- * the screen into a slowly turning 3D point cloud — Work a cube, About a
- * sphere, Writing a triangular pyramid — and leaving lets them settle back
- * into the grid. Copy over the field sits on page-colour highlights (see
+ * the screen into a slowly turning 3D point cloud — Work a stack of layers,
+ * About a sphere, Writing an open book — and leaving lets
+ * them settle back into the grid. Copy over the field sits on page-colour highlights (see
  * "Dot field highlights" in global.css) so the dots never cut through text.
  *
  * Drawn to a canvas, every dot each frame while anything moves; the loop
@@ -56,6 +56,51 @@
     return pts;
   };
 
+  // Every shape is built from flat rectangles.
+
+  // A flat rectangle: a corner and its two edge vectors.
+  type Quad = { o: Point; a: Point; b: Point };
+  const add = (p: Point, q: Point, k = 1) => ({ x: p.x + q.x * k, y: p.y + q.y * k, z: p.z + q.z * k });
+  const len = (p: Point) => Math.hypot(p.x, p.y, p.z);
+
+  // The six faces of a box centred on c with half-sizes h.
+  const box = (c: Point, h: Point): Quad[] => {
+    const X = { x: 2 * h.x, y: 0, z: 0 }, Y = { x: 0, y: 2 * h.y, z: 0 }, Z = { x: 0, y: 0, z: 2 * h.z };
+    const lo = { x: c.x - h.x, y: c.y - h.y, z: c.z - h.z };
+    return [
+      { o: lo, a: X, b: Y }, { o: add(lo, Z), a: X, b: Y },
+      { o: lo, a: X, b: Z }, { o: add(lo, Y), a: X, b: Z },
+      { o: lo, a: Y, b: Z }, { o: add(lo, X), a: Y, b: Z },
+    ];
+  };
+
+  // Lattices over every quad at one shared spacing, the finest that fits
+  // within n points; leftover dots go round the quads' edges.
+  const fromQuads = (n: number, quads: Quad[]) => {
+    const count = (h: number) =>
+      quads.reduce((s, q) => s + (Math.floor(len(q.a) / h) + 1) * (Math.floor(len(q.b) / h) + 1), 0);
+    const area = quads.reduce((s, q) => s + len(q.a) * len(q.b), 0);
+    let h = Math.sqrt(area / n);
+    while (count(h) > n) h *= 1.03;
+    const pts: Point[] = [];
+    for (const q of quads) {
+      const ia = Math.floor(len(q.a) / h), ib = Math.floor(len(q.b) / h);
+      for (let i = 0; i <= ia; i++) {
+        for (let j = 0; j <= ib; j++) pts.push(add(add(q.o, q.a, ia ? i / ia : 0.5), q.b, ib ? j / ib : 0.5));
+      }
+    }
+    const edges: [Point, Point][] = quads.flatMap((q) => [
+      [q.o, add(q.o, q.a)], [q.o, add(q.o, q.b)], [add(q.o, q.a), add(add(q.o, q.a), q.b)], [add(q.o, q.b), add(add(q.o, q.a), q.b)],
+    ] as [Point, Point][]);
+    return withEdges(pts, n, edges);
+  };
+
+  // Work: five thin layers floating one above another, like stacked screens
+  // or the layers of a design system.
+  const layers = (n: number) =>
+    fromQuads(n, [-0.6, -0.3, 0, 0.3, 0.6].flatMap((y) => box({ x: 0, y, z: 0 }, { x: 0.5, y: 0.025, z: 0.5 })));
+
+  // About: a sphere, points spread evenly over it (a Fibonacci spiral).
   const sphere = (n: number) =>
     Array.from({ length: n }, (_, i) => {
       const y = 1 - (2 * (i + 0.5)) / n;
@@ -64,71 +109,24 @@
       return { x: Math.cos(a) * r * 0.9, y: y * 0.9, z: Math.sin(a) * r * 0.9 };
     });
 
-  const cube = (n: number) => {
-    const k = Math.max(2, Math.floor(Math.sqrt(n / 6)));
-    const s = 0.5;
-    const pts: Point[] = [];
-    for (let i = 0; i < k; i++) {
-      for (let j = 0; j < k; j++) {
-        const a = (i / (k - 1)) * 2 - 1;
-        const b = (j / (k - 1)) * 2 - 1;
-        pts.push(
-          { x: a * s, y: b * s, z: s }, { x: a * s, y: b * s, z: -s },
-          { x: a * s, y: s, z: b * s }, { x: a * s, y: -s, z: b * s },
-          { x: s, y: a * s, z: b * s }, { x: -s, y: a * s, z: b * s },
-        );
+  // Writing: an open book. Pages fan up from the spine (along z) on both
+  // sides, opening upwards (screen y points down).
+  const book = (n: number) => {
+    const W = 0.8, H = 1;
+    const quads: Quad[] = [];
+    for (const side of [-1, 1]) {
+      for (const deg of [16, 26, 36, 46]) {
+        const t = (deg * Math.PI) / 180;
+        quads.push({ o: { x: 0, y: 0.3, z: -H / 2 }, a: { x: side * Math.cos(t) * W, y: -Math.sin(t) * W, z: 0 }, b: { x: 0, y: 0, z: H } });
       }
     }
-    // The 12 edges: pairs of corners that differ along one axis.
-    const corners = [-s, s].flatMap((x) => [-s, s].flatMap((y) => [-s, s].map((z) => ({ x, y, z }))));
-    const edges: [Point, Point][] = [];
-    corners.forEach((a, i) =>
-      corners.slice(i + 1).forEach((b) => {
-        if ((a.x !== b.x ? 1 : 0) + (a.y !== b.y ? 1 : 0) + (a.z !== b.z ? 1 : 0) === 1) edges.push([a, b]);
-      }),
-    );
-    return withEdges(pts, n, edges);
-  };
-
-  // A regular triangular pyramid standing on its base (screen y points
-  // down, so the apex is at -y). Each face is a triangular lattice.
-  const pyramid = (n: number) => {
-    const R = 0.85;
-    const base = (R * Math.sqrt(8)) / 3;
-    const v = [
-      { x: 0, y: -R, z: 0 },
-      ...[0, 1, 2].map((i) => {
-        const a = (i * 2 * Math.PI) / 3;
-        return { x: Math.cos(a) * base, y: R / 3, z: Math.sin(a) * base };
-      }),
-    ];
-    const faces = [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 2, 3]];
-    // Each face of k rows holds (k + 1)(k + 2) / 2 points; take the largest
-    // k whose four faces fit.
-    let k = Math.max(2, Math.floor(Math.sqrt(n / 2)));
-    while (k > 2 && 2 * (k + 1) * (k + 2) > n) k--;
-    const pts: Point[] = [];
-    for (const [ia, ib, ic] of faces) {
-      const [A, B, C] = [v[ia], v[ib], v[ic]];
-      for (let i = 0; i <= k; i++) {
-        for (let j = 0; j <= k - i; j++) {
-          const u = i / k, w = j / k;
-          pts.push({
-            x: A.x + (B.x - A.x) * u + (C.x - A.x) * w,
-            y: A.y + (B.y - A.y) * u + (C.y - A.y) * w,
-            z: A.z + (B.z - A.z) * u + (C.z - A.z) * w,
-          });
-        }
-      }
-    }
-    const edges: [Point, Point][] = [[0, 1], [0, 2], [0, 3], [1, 2], [2, 3], [3, 1]].map(([a, b]) => [v[a], v[b]]);
-    return withEdges(pts, n, edges);
+    return fromQuads(n, quads);
   };
 
   const SHAPES: Record<string, (n: number) => Point[]> = {
-    '/work': cube,
+    '/work': layers,
     '/about': sphere,
-    '/writing': pyramid,
+    '/writing': book,
   };
 
   if (canvas && ctx) {
@@ -172,7 +170,7 @@
       centre = {
         x: wide ? width * 0.7 : width / 2,
         y: height / 2,
-        r: Math.min(wide ? width * 0.25 : width * 0.42, height * 0.38),
+        r: Math.min(wide ? width * 0.33 : width * 0.55, height * 0.5),
       };
 
       // Centre the grid in the viewport so it's symmetrical at any width.
